@@ -69,7 +69,7 @@ Error generating stack: `+s.message+`
 
 ЧТО ДАЁТ PREMIUM
 - Free: до 2 аккаунтов одновременно.
-- Premium на ПК: аккаунты без ограничений + Strip the map (карта вырезается, окно Роблокса ест меньше 1 ГБ памяти и около 2% процессора).
+- Premium на ПК: аккаунты без ограничений + «Лёгкий режим» (окна хелперов не рисуют 3D и держат ~0,75 ГБ RAM вместо 2–2,7 ГБ, Atlas и другие скрипты фармят).
 - Premium на телефоне: аккаунты без ограничений + клоны приложений (AR Clone 1, 2, 3…).
 - Цены: 2 недели — 5$, 1 месяц — 10$. Ключи для ПК (ARPC-…) и для телефона (ARMB-…) разные.
 
@@ -81,7 +81,7 @@ Error generating stack: `+s.message+`
    1) Скачай AutoRejoin с сайта: https://clxwnlessss.github.io/AutoRejoin/ и распакуй архив в любую папку.
    2) Запусти AutoRejoin.exe. Если Windows предупредит: «Подробнее» → «Выполнить в любом случае».
    3) Settings → Premium → вставь ключ → Activate. Появится «Premium until …».
-   4) Там же можно включить Strip the map. Это только для АФК: скрипты, которым нужны поля и цветы, с ним не работают.
+   4) «Лёгкий режим» включён сразу. «Вырезать карту» — только для чистого АФК: фарм-скрипты с ним не работают.
 
 2. АКТИВИРУЙ НА ТЕЛЕФОНЕ
    Открой приложение AutoRejoin → Settings → Premium → вставь ключ ARMB-… → Activate.
@@ -103,7 +103,7 @@ Error generating stack: `+s.message+`
 
 WHAT PREMIUM GIVES YOU
 - Free: up to 2 accounts at once.
-- PC Premium: unlimited accounts + Strip the map (the map is cut out, each Roblox window uses under 1 GB of RAM and about 2% CPU).
+- PC Premium: unlimited accounts + Light mode (helper windows stop drawing 3D and hold ~0.75 GB RAM instead of 2–2.7 GB; Atlas and other scripts keep farming).
 - Mobile Premium: unlimited accounts + app clones (AR Clone 1, 2, 3…).
 - Prices: 2 weeks — $5, 1 month — $10. PC keys (ARPC-…) and phone keys (ARMB-…) are separate.
 
@@ -115,7 +115,7 @@ WHAT PREMIUM GIVES YOU
    1) Download AutoRejoin from https://clxwnlessss.github.io/AutoRejoin/ and unzip it into any folder.
    2) Run AutoRejoin.exe. If Windows warns you: "More info" → "Run anyway".
    3) Settings → Premium → paste the key → Activate. You'll see "Premium until …".
-   4) You can turn on Strip the map there too. It's for AFK only: scripts that need fields and flowers don't work with it.
+   4) Light mode is on right away. Strip the map is for pure AFK only: farm scripts don't work with it.
 
 2. ACTIVATE ON YOUR PHONE
    Open the AutoRejoin app → Settings → Premium → paste your ARMB-… key → Activate.
