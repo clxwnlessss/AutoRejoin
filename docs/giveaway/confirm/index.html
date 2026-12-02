@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подтверждение условий — AutoRejoin</title>
+<style>
+  :root { --bg: #0E0C09; --card: #17130D; --line: #3A2F1C; --text: #F7F1E3; --text2: #C9BEA6; --text3: #8E8369; --gold: #F5B83D; --gold2: #FFD27A; --red: #FF6B7D; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; display: grid; place-items: center; padding: 24px 16px; }
+  .card { width: 100%; max-width: 560px; background: linear-gradient(180deg, #1B160E, var(--card)); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: 0 30px 80px #000a; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: var(--text2); margin: 0 0 18px; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  textarea { width: 100%; min-height: 110px; background: #0F0C08; color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 12px; font: inherit; resize: vertical; }
+  input[type=file] { color: var(--text2); }
+  .preview { display: block; max-width: 100%; max-height: 260px; border-radius: 12px; margin-top: 10px; border: 1px solid var(--line); }
+  .hint { color: var(--text3); font-size: 13px; margin: 6px 0 0; }
+  .btn { width: 100%; margin-top: 18px; padding: 14px; border: 0; border-radius: 14px; font: inherit; font-weight: 700; color: #1B1406; background: var(--gold); cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .msg { margin-top: 14px; min-height: 22px; }
+  .err { color: var(--red); }
+  .ok { color: var(--gold2); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>Подтверждение условий</h1>
+  <p class="sub">Ты выиграл розыгрыш. Напиши, что сделал по условиям, и приложи скриншот. Мы проверим и пришлём ключ в Discord.</p>
+
+  <div id="form">
+    <label for="answer">Что сделал</label>
+    <textarea id="answer" maxlength="1500" placeholder="Например: подписался на канал, поставил лайк, написал комментарий"></textarea>
+
+    <label for="shot">Скриншот</label>
+    <input id="shot" type="file" accept="image/png,image/jpeg,image/webp">
+    <p class="hint">PNG, JPG или WEBP, до 2 МБ.</p>
+    <img id="preview" class="preview" alt="" hidden>
+
+    <button id="send" class="btn" type="button">Отправить</button>
+    <div id="msg" class="msg" role="status"></div>
+  </div>
+</main>
+<script>
+  const API = 'https://autorejoin-server.onrender.com';
+  const token = new URLSearchParams(location.search).get('t') || '';
+  const $ = (id) => document.getElementById(id);
+  let image = '';
+
+  if (!token) {
+    $('form').hidden = true;
+    $('msg').innerHTML = '<span class="err">Ссылка неполная. Открой её из сообщения в Discord.</span>';
+  }
+
+  $('shot').onchange = () => {
+    const f = $('shot').files[0];
+    image = '';
+    $('preview').hidden = true;
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { $('msg').innerHTML = '<span class="err">Нужна картинка PNG, JPG или WEBP.</span>'; $('shot').value = ''; return; }
+    if (f.size > 2 * 1024 * 1024) { $('msg').innerHTML = '<span class="err">Скриншот больше 2 МБ. Сожми его или сделай меньше.</span>'; $('shot').value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = () => { image = reader.result; $('preview').src = image; $('preview').hidden = false; $('msg').textContent = ''; };
+    reader.readAsDataURL(f);
+  };
+
+  $('send').onclick = async () => {
+    const answer = $('answer').value.trim();
+    if (!answer && !image) { $('msg').innerHTML = '<span class="err">Напиши ответ или приложи скриншот.</span>'; return; }
+    $('send').disabled = true;
+    $('msg').textContent = 'Отправляю…';
+    try {
+      const r = await fetch(API + '/api/gw/confirm', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, answer, image })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Не получилось отправить.');
+      $('form').hidden = true;
+      $('msg').innerHTML = '<span class="ok">Спасибо! Подтверждение получено. Мы проверим и пришлём ключ в Discord.</span>';
+    } catch (e) {
+      $('msg').innerHTML = '<span class="err"></span>';
+      $('msg').firstChild.textContent = e.message;
+      $('send').disabled = false;
+    }
+  };
+</script>
+</body>
+</html>

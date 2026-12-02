@@ -94,6 +94,11 @@
   .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px #F5B83D66; }
   .btn:focus-visible { outline: 3px solid var(--gold2); outline-offset: 3px; }
   .btn:disabled { opacity: .6; cursor: default; transform: none; }
+  .gw-step { display: flex; gap: 10px; align-items: flex-start; background: #0F0C08; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 8px; }
+  .gw-step input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--gold); }
+  .gw-step a { color: var(--gold2); word-break: break-all; }
+  .gw-step .said { display: block; margin-top: 4px; color: var(--text); white-space: pre-wrap; }
+  .copy { margin-left: 8px; font-size: 12px; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text2); cursor: pointer; }
   .status { text-align: center; margin: 0; min-height: 22px; font-size: 14px; color: var(--text2); }
   .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   .fine { text-align: center; font-size: 12px; color: var(--text3); margin: 2px 0 0; }
@@ -151,13 +156,14 @@
     </div>
   </section>
 
-  <section class="how">
-    <h2>Как участвовать</h2>
-    <ol>
+  <section class="how" id="how">
+    <h2 id="how-title">Как участвовать</h2>
+    <ol id="how-list">
       <li>Нажми «Участвовать» и зарегистрируйся на сайте (или войди).</li>
       <li>Войди через Discord — и сразу вернёшься сюда, уже в розыгрыше.</li>
       <li>Победителей выбирают в тираж. Ключ приходит в личку Discord.</li>
     </ol>
+    <div id="gw-steps" hidden></div>
   </section>
 
   <section class="cta">
@@ -189,16 +195,23 @@
 
   // --- таймер: первый розыгрыш через firstHours после start, дальше каждые everyDays дней (по кругу) ---
   const DAY = 86400000, HOUR = 3600000;
-  const startMs = new Date(CONFIG.start).getTime();
-  const firstMs = startMs + CONFIG.firstHours * HOUR;
-  const cycleMs = CONFIG.everyDays * DAY;
+  const G = new URLSearchParams(location.search).get('g'); // owner's giveaway (?g=slug); none = the main one
+  const DYN = !!G;
+  // the main giveaway's timer comes from the server (editable in the admin); CONFIG is only the fallback
+  let startMs, firstMs, cycleMs;
+  function setMainTimer(startIso, firstMinutes, everyMinutes) {
+    startMs = new Date(startIso).getTime();
+    firstMs = startMs + firstMinutes * 60000;
+    cycleMs = everyMinutes * 60000;
+  }
+  setMainTimer(CONFIG.start, CONFIG.firstHours * 60, CONFIG.everyDays * 1440);
   function nextTarget(now) {
     if (now < firstMs) return firstMs;
     return firstMs + Math.floor((now - firstMs) / cycleMs + 1) * cycleMs;
   }
   const pad = (n) => String(n).padStart(2, '0');
   function tick() {
-    if (isNaN(startMs)) return;
+    if (DYN || isNaN(startMs)) return;
     const now = Date.now();
     const left = nextTarget(now) - now;
     const h = Math.floor(left / 3600000);
@@ -248,6 +261,7 @@
     window.location.href = url;
   }
   async function join() {
+    if (G) return joinGw();
     const s = session();
     if (!s) return toRegister();
     try {
@@ -267,7 +281,9 @@
   setButton('Участвовать в розыгрыше', join);
   loadCount();
   if (params.get('err')) setStatus(ERRORS[params.get('err')] || 'Что-то пошло не так. Попробуй ещё раз.');
+  if (!G) call('/api/gw/main').then((i) => setMainTimer(i.startAt, i.firstMinutes, i.everyMinutes)).catch(() => {});
   (async () => {
+    if (G) return; // owner's giveaway: handled in initGw
     const s = session();
     if (params.get('entered') === '1') {
       history.replaceState(null, '', location.pathname);
@@ -279,6 +295,133 @@
       if (s) join();
     }
   })();
+
+  // --- розыгрыши владельца (?g=slug): всё берётся с сервера ---
+  const gwBase = () => API + '/api/gw/' + encodeURIComponent(G);
+  let gwInfo = null, gwNextMs = 0;
+  const TICKS_KEY = 'gw-ticks-' + G;
+  const readTicks = () => { try { return JSON.parse(localStorage.getItem(TICKS_KEY) || '[]'); } catch { return []; } };
+  const writeTicks = (v) => { try { localStorage.setItem(TICKS_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
+  const fmtPeriod = (min) => {
+    const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+    return [d && d + ' дн.', h && h + ' ч', m && m + ' мин'].filter(Boolean).join(' ') || '—';
+  };
+  function allTicked() { const t = readTicks(); return gwInfo.steps.every((_, i) => t[i] === true); }
+  function refreshButton() {
+    if (btn.textContent === 'Ты участвуешь ✓') return;
+    const ok = allTicked();
+    btn.disabled = !ok;
+    btn.onclick = ok ? join : null;
+    setStatus(ok || !gwInfo.steps.length ? '' : 'Отметь все условия, чтобы участвовать.');
+  }
+  function renderSteps() {
+    const box = document.getElementById('gw-steps');
+    document.getElementById('how-list').hidden = true;
+    box.hidden = false;
+    box.innerHTML = '';
+    const ticks = readTicks();
+    gwInfo.steps.forEach((st, i) => {
+      const row = document.createElement('label');
+      row.className = 'gw-step';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!ticks[i];
+      cb.onchange = () => { const t = readTicks(); t[i] = cb.checked; writeTicks(t); refreshButton(); };
+      const text = document.createElement('div');
+      const title = document.createElement('div');
+      title.textContent = st.label;
+      text.appendChild(title);
+      if (st.url) { const a = document.createElement('a'); a.href = st.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = st.url; text.appendChild(a); }
+      if (st.text) {
+        const said = document.createElement('span');
+        said.className = 'said';
+        said.textContent = st.text;
+        const copy = document.createElement('button');
+        copy.type = 'button'; copy.className = 'copy'; copy.textContent = 'Копировать';
+        copy.onclick = (e) => { e.preventDefault(); if (navigator.clipboard) navigator.clipboard.writeText(st.text); copy.textContent = 'Скопировано'; };
+        text.appendChild(said);
+        text.appendChild(copy);
+      }
+      row.appendChild(cb);
+      row.appendChild(text);
+      box.appendChild(row);
+    });
+    refreshButton();
+  }
+  function applyGw(info) {
+    gwInfo = info;
+    gwNextMs = new Date(info.nextDrawAt).getTime();
+    document.querySelector('h1').textContent = info.title;
+    document.getElementById('prize-count').textContent = info.prizeCount;
+    document.getElementById('s-count').textContent = info.prizeCount;
+    document.getElementById('prize-name').textContent = (info.prizeText || 'Premium') + ' — каждые ' + fmtPeriod(info.everyMinutes);
+    document.getElementById('s-every').textContent = fmtPeriod(info.everyMinutes);
+    document.getElementById('how-title').textContent = 'Условия';
+    if (info.creator) document.getElementById('creator').textContent = info.creator; else document.getElementById('creator-line').style.display = 'none';
+    countEl.textContent = info.entries;
+    renderSteps();
+  }
+  function showGwEntered() {
+    setButton('Ты участвуешь ✓', null, true);
+    setStatus('Ты в розыгрыше. Ключ придёт в Discord в личку, если выиграешь.', true);
+  }
+  function toRegisterGw() { window.location.href = SITE + 'register?next=giveaway&g=' + encodeURIComponent(G); }
+  async function startGwDiscord(token) {
+    setStatus('Открываю Discord…');
+    const { url } = await call('/api/gw/' + encodeURIComponent(G) + '/discord/start', { method: 'POST', token });
+    window.location.href = url;
+  }
+  async function joinGw() {
+    const s = session();
+    if (!s) return toRegisterGw();
+    try {
+      const me = await call('/api/gw/' + encodeURIComponent(G) + '/me', { token: s.token });
+      if (me.entered) return showGwEntered();
+      if (!me.linked) return startGwDiscord(s.token);
+      setButton('Записываю…', null, true);
+      await call('/api/gw/' + encodeURIComponent(G) + '/enter', { method: 'POST', token: s.token, body: { steps: gwInfo.steps.map((_, i) => readTicks()[i] === true) } });
+      return showGwEntered();
+    } catch (e) {
+      if (e.status === 401) { localStorage.removeItem('ar-session'); return toRegisterGw(); }
+      setButton('Участвовать в розыгрыше', join);
+      refreshButton();
+      setStatus(e.message);
+    }
+  }
+  async function initGw() {
+    try {
+      applyGw(await call('/api/gw/' + encodeURIComponent(G)));
+    } catch {
+      document.querySelector('h1').textContent = 'Розыгрыш не найден';
+      document.querySelector('.cta').hidden = true;
+      return;
+    }
+    setButton('Участвовать в розыгрыше', join);
+    refreshButton();
+    const s = session();
+    if (s) {
+      try { const me = await call('/api/gw/' + encodeURIComponent(G) + '/me', { token: s.token }); if (me.entered) showGwEntered(); } catch { /* shown on the button */ }
+    }
+    if (ERRORS[params.get('err')]) setStatus(ERRORS[params.get('err')]);
+    const back = location.pathname + '?g=' + encodeURIComponent(G);
+    if (params.get('go') === '1' || params.get('linked') === '1') {
+      history.replaceState(null, '', back);
+      if (s && allTicked()) joinGw();
+      else if (params.get('linked') === '1') setStatus('Отметь все условия и нажми «Участвовать».');
+    }
+    // the timer moves on to the next draw once a draw moment has passed
+    setInterval(() => {
+      const left = gwNextMs - Date.now();
+      if (left <= 0) {
+        call('/api/gw/' + encodeURIComponent(G)).then((i) => { gwNextMs = new Date(i.nextDrawAt).getTime(); }).catch(() => {});
+        return;
+      }
+      document.getElementById('h').textContent = Math.floor(left / HOUR);
+      document.getElementById('m').textContent = pad(Math.floor(left % HOUR / 60000));
+      document.getElementById('s').textContent = pad(Math.floor(left % 60000 / 1000));
+    }, 1000);
+  }
+  if (G) initGw();
 
   // --- снег и гирлянда (для reduced-motion — статично) ---
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
