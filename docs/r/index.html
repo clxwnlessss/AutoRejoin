@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AutoRejoin — переход</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #0E0C09; color: #F7F1E3; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; display: grid; place-items: center; padding: 24px; }
+  .box { max-width: 420px; text-align: center; }
+  .muted { color: #C9BEA6; }
+  .err { color: #FF6B7D; }
+  a { color: #FFD27A; }
+</style>
+</head>
+<body>
+<main class="box">
+  <p id="msg" class="muted">Открываю Discord…</p>
+  <p id="fallback" hidden><a id="link" href="#">Нажми сюда, если переход не открылся</a></p>
+</main>
+<script>
+  // A referral link: /r/?t=tag. The site counts the click and sends the person to the Discord invite.
+  const API = 'https://autorejoin-server.onrender.com';
+  const tag = new URLSearchParams(location.search).get('t') || '';
+  const msg = document.getElementById('msg');
+  (async () => {
+    if (!/^[a-z0-9_-]{2,32}$/.test(tag)) { msg.className = 'err'; msg.textContent = 'Ссылка неполная.'; return; }
+    try {
+      const r = await fetch(API + '/api/ref/' + encodeURIComponent(tag));
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error(j.error || 'Ссылка не работает.');
+      document.getElementById('link').href = j.url;
+      document.getElementById('fallback').hidden = false;
+      location.replace(j.url);
+    } catch (e) {
+      msg.className = 'err';
+      msg.textContent = e.message;
+    }
+  })();
+</script>
+</body>
+</html>
