@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розыгрыш AutoRejoin — Premium на 2 недели</title>
+<style>
+  :root {
+    --bg: #0E0C09; --card: #17130D; --line: #3A2F1C; --text: #F7F1E3; --text2: #C9BEA6; --text3: #8E8369;
+    --gold: #F5B83D; --gold2: #FFD27A; --green: #2F8F5B; --red: #B8323F; --snow: #FFFFFF;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #3A2A0E 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--text); font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    display: grid; place-items: center; padding: 24px 16px; overflow-x: hidden;
+  }
+
+  /* snow */
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .flake {
+    position: absolute; top: -10px; color: var(--snow); opacity: .7; user-select: none;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    from { transform: translate3d(0, -10vh, 0); }
+    to   { transform: translate3d(var(--drift, 20px), 110vh, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .flake { animation: none; } }
+
+  .card {
+    position: relative; z-index: 1; width: 100%; max-width: 640px;
+    background: linear-gradient(180deg, #1B160E, var(--card));
+    border: 1px solid var(--line); border-radius: 24px; overflow: hidden;
+    box-shadow: 0 30px 80px #000a;
+  }
+
+  /* garland along the top */
+  .garland { position: relative; height: 34px; background: #0B0906; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .garland::before {
+    content: ""; position: absolute; left: -10%; right: -10%; top: 8px; height: 22px;
+    background: radial-gradient(circle at 10px 8px, var(--gold) 0 4px, transparent 5px) 0 0 / 46px 22px repeat-x;
+    filter: drop-shadow(0 0 4px #F5B83D88);
+    animation: twinkle 2.4s ease-in-out infinite alternate;
+  }
+  .garland span { position: absolute; top: 8px; width: 10px; height: 10px; border-radius: 50%; }
+  @keyframes twinkle { from { opacity: .55; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .garland::before { animation: none; } }
+
+  .hero { position: relative; padding: 26px 28px 8px; text-align: center; }
+  .eyebrow {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: #1B1406; background: var(--gold); padding: 6px 12px; border-radius: 999px;
+  }
+  h1 { margin: 14px 0 6px; font-size: clamp(26px, 5vw, 36px); line-height: 1.15; font-weight: 700; }
+  h1 .hl { color: var(--gold); }
+  .sub { color: var(--text2); margin: 0; }
+
+  .photo {
+    width: 170px; height: 170px; margin: 18px auto 0; border-radius: 50%; padding: 4px;
+    background: conic-gradient(from 0deg, var(--gold), var(--red), var(--green), var(--gold));
+    box-shadow: 0 0 0 6px #0E0C09, 0 0 40px #F5B83D55;
+  }
+  .photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0E0C09; display: block; }
+
+  .prize {
+    margin: 22px 24px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+  }
+  .stat { background: #0F0C08; border: 1px solid var(--line); border-radius: 16px; padding: 14px 10px; text-align: center; }
+  .stat b { display: block; font-size: 26px; color: var(--gold2); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12.5px; color: var(--text3); }
+
+  .timer { margin: 22px 24px 0; text-align: center; }
+  .timer .label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .digits { display: flex; justify-content: center; gap: 8px; }
+  .digits div { min-width: 64px; background: #0F0C08; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px; }
+  .digits b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+  .digits small { font-size: 11px; color: var(--text3); }
+  .ended { color: var(--gold2); font-weight: 700; }
+
+  .how { margin: 22px 24px 0; padding: 16px 18px; background: #0F0C08; border: 1px solid var(--line); border-radius: 16px; }
+  .how h2 { margin: 0 0 8px; font-size: 16px; }
+  .how ol { margin: 0; padding-left: 20px; color: var(--text2); }
+  .how li + li { margin-top: 4px; }
+
+  .cta { padding: 22px 24px 26px; display: grid; gap: 10px; }
+  .btn {
+    display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 16px;
+    padding: 14px 18px; border-radius: 14px; color: #1B1406; background: var(--gold);
+    box-shadow: 0 10px 30px #F5B83D44; transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px #F5B83D66; }
+  .btn:focus-visible { outline: 3px solid var(--gold2); outline-offset: 3px; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
+  .fine { text-align: center; font-size: 12px; color: var(--text3); margin: 2px 0 0; }
+
+  .footer { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-top: 1px solid var(--line); color: var(--text3); font-size: 12.5px; }
+  .footer img { width: 20px; height: 20px; border-radius: 6px; }
+
+  @media (max-width: 480px) {
+    .prize { grid-template-columns: 1fr; }
+    .digits div { min-width: 0; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+
+<!-- ===== НАСТРОЙКИ (меняй здесь) ===== -->
+<script>
+  const CONFIG = {
+    prize: '10',                         // сколько ключей разыгрываем
+    prizeName: 'Premium на 2 недели',    // что разыгрываем
+    start: '2026-12-02T15:10:00+02:00',  // момент старта: отсчёт первого розыгрыша (с часовым поясом)
+    firstHours: 12,                      // первый розыгрыш — через столько часов после старта
+    everyDays: 5,                        // дальше — каждые столько дней
+    discord: 'https://discord.gg/bZFB8dwBdw', // ссылка на Discord-сервер (вставь свою)
+    creator: 'Имя ютубера',              // подпись под фото
+    photo: 'photo.jpg'                   // фото ютубера рядом с этим файлом (если нет — покажется логотип)
+  };
+</script>
+
+<main class="card" role="main">
+  <div class="garland" aria-hidden="true" id="garland"></div>
+
+  <section class="hero">
+    <span class="eyebrow">🎄 Новогодний розыгрыш</span>
+    <h1>Розыгрыш <span class="hl" id="prize-count">10</span> подписок<br>AutoRejoin</h1>
+    <p class="sub" id="prize-name">Premium на 2 недели — каждые <span id="every">5</span> дней</p>
+    <div class="photo">
+      <img id="photo" alt="" src="">
+    </div>
+    <p class="sub" id="creator-line" style="margin-top:10px"><span id="creator"></span> разыгрывает</p>
+  </section>
+
+  <section class="prize" aria-label="Что разыгрываем">
+    <div class="stat"><b id="s-count">10</b><span>ключей в розыгрыше</span></div>
+    <div class="stat"><b>2 нед.</b><span>срок каждого Premium</span></div>
+    <div class="stat"><b id="s-every">5</b><span>дней между розыгрышами</span></div>
+  </section>
+
+  <section class="timer" aria-live="polite">
+    <div class="label">До следующего розыгрыша</div>
+    <div class="digits" id="digits">
+      <div><b id="h">--</b><small>часов</small></div>
+      <div><b id="m">--</b><small>минут</small></div>
+      <div><b id="s">--</b><small>секунд</small></div>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2>Как участвовать</h2>
+    <ol>
+      <li>Зайди на наш Discord-сервер (кнопка ниже).</li>
+      <li>Следи за объявлением розыгрыша в канале <b>premium</b>.</li>
+      <li>Розыгрыш идёт в день и время, указанные в объявлении. Победители получают ключи в Discord.</li>
+    </ol>
+  </section>
+
+  <section class="cta">
+    <a class="btn" id="join" href="#" target="_blank" rel="noopener">Участвовать в розыгрыше</a>
+    <a class="btn ghost" href="https://clxwnlessss.github.io/AutoRejoin/" target="_blank" rel="noopener">Что такое AutoRejoin</a>
+    <p class="fine">Розыгрыш не связан с Roblox. Бесплатная версия AutoRejoin остаётся бесплатной.</p>
+  </section>
+
+  <footer class="footer">
+    <img src="logo.png" alt="">
+    AutoRejoin · by clxwnlesss
+  </footer>
+</main>
+
+<script>
+  // --- заполнить из CONFIG ---
+  document.getElementById('prize-count').textContent = CONFIG.prize;
+  document.getElementById('s-count').textContent = CONFIG.prize;
+  document.getElementById('prize-name').firstChild.textContent = CONFIG.prizeName + ' — каждые ';
+  document.getElementById('every').textContent = CONFIG.everyDays;
+  document.getElementById('s-every').textContent = CONFIG.everyDays;
+  if (CONFIG.creator) document.getElementById('creator').textContent = CONFIG.creator;
+  else document.getElementById('creator-line').style.display = 'none';
+  document.getElementById('join').href = CONFIG.discord;
+
+  const photo = document.getElementById('photo');
+  photo.src = CONFIG.photo;
+  photo.onerror = () => { photo.src = 'logo.png'; photo.style.objectFit = 'contain'; photo.style.padding = '22%'; };
+
+  // --- таймер: первый розыгрыш через firstHours после start, дальше каждые everyDays дней (по кругу) ---
+  const DAY = 86400000, HOUR = 3600000;
+  const startMs = new Date(CONFIG.start).getTime();
+  const firstMs = startMs + CONFIG.firstHours * HOUR;
+  const cycleMs = CONFIG.everyDays * DAY;
+  function nextTarget(now) {
+    if (now < firstMs) return firstMs;
+    return firstMs + Math.floor((now - firstMs) / cycleMs + 1) * cycleMs;
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  function tick() {
+    if (isNaN(startMs)) return;
+    const now = Date.now();
+    const left = nextTarget(now) - now;
+    const h = Math.floor(left / 3600000);
+    const m = Math.floor(left % 3600000 / 60000);
+    const s = Math.floor(left % 60000 / 1000);
+    document.getElementById('h').textContent = h;
+    document.getElementById('m').textContent = pad(m);
+    document.getElementById('s').textContent = pad(s);
+  }
+  const timer = setInterval(tick, 1000);
+  tick();
+
+  // --- снег и гирлянда (для reduced-motion — статично) ---
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const snow = document.getElementById('snow');
+  const flakes = 40;
+  for (let i = 0; i < flakes; i++) {
+    const f = document.createElement('span');
+    f.className = 'flake';
+    f.textContent = '•';
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = (6 + Math.random() * 10) + 'px';
+    f.style.opacity = (0.3 + Math.random() * 0.5).toFixed(2);
+    f.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+    f.style.animationDuration = (8 + Math.random() * 10) + 's';
+    f.style.animationDelay = (-Math.random() * 15) + 's';
+    if (reduce) f.style.animation = 'none';
+    snow.appendChild(f);
+  }
+  const garland = document.getElementById('garland');
+  const colors = ['#F5B83D', '#B8323F', '#2F8F5B', '#FFD27A'];
+  for (let i = 0; i < 18; i++) {
+    const b = document.createElement('span');
+    b.style.left = (i * 5.6 + 2) + '%';
+    b.style.background = colors[i % colors.length];
+    b.style.boxShadow = '0 0 8px ' + colors[i % colors.length];
+    garland.appendChild(b);
+  }
+</script>
+</body>
+</html>
