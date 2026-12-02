@@ -87,12 +87,14 @@
 
   .cta { padding: 22px 24px 26px; display: grid; gap: 10px; }
   .btn {
-    display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 16px;
+    display: block; border: 0; cursor: pointer; font-family: inherit; text-align: center; text-decoration: none; font-weight: 700; font-size: 16px;
     padding: 14px 18px; border-radius: 14px; color: #1B1406; background: var(--gold);
     box-shadow: 0 10px 30px #F5B83D44; transition: transform .15s, box-shadow .15s;
   }
   .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 36px #F5B83D66; }
   .btn:focus-visible { outline: 3px solid var(--gold2); outline-offset: 3px; }
+  .btn:disabled { opacity: .6; cursor: default; transform: none; }
+  .status { text-align: center; margin: 0; min-height: 22px; font-size: 14px; color: var(--text2); }
   .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); box-shadow: none; }
   .fine { text-align: center; font-size: 12px; color: var(--text3); margin: 2px 0 0; }
 
@@ -116,7 +118,6 @@
     start: '2026-12-02T15:10:00+02:00',  // момент старта: отсчёт первого розыгрыша (с часовым поясом)
     firstHours: 12,                      // первый розыгрыш — через столько часов после старта
     everyDays: 5,                        // дальше — каждые столько дней
-    discord: 'https://discord.gg/bZFB8dwBdw', // ссылка на Discord-сервер (вставь свою)
     creator: '',              // подпись под фото
     photo: 'photo.jpg'                   // фото ютубера рядом с этим файлом (если нет — покажется логотип)
   };
@@ -153,16 +154,17 @@
   <section class="how">
     <h2>Как участвовать</h2>
     <ol>
-      <li>Зайди на наш Discord-сервер (кнопка ниже).</li>
-      <li>Следи за объявлением розыгрыша в канале <b>premium</b>.</li>
-      <li>Розыгрыш идёт в день и время, указанные в объявлении. Победители получают ключи в Discord.</li>
+      <li>Нажми «Участвовать» и зарегистрируйся на сайте (или войди).</li>
+      <li>Войди через Discord — и сразу вернёшься сюда, уже в розыгрыше.</li>
+      <li>Победителей выбирают в тираж. Ключ приходит в личку Discord.</li>
     </ol>
   </section>
 
   <section class="cta">
-    <a class="btn" id="join" href="#" target="_blank" rel="noopener">Участвовать в розыгрыше</a>
+    <button class="btn" id="join" type="button">Участвовать в розыгрыше</button>
+    <p class="status" id="status" role="status"></p>
     <a class="btn ghost" href="https://clxwnlessss.github.io/AutoRejoin/" target="_blank" rel="noopener">Что такое AutoRejoin</a>
-    <p class="fine">Розыгрыш не связан с Roblox. Бесплатная версия AutoRejoin остаётся бесплатной.</p>
+    <p class="fine">Уже участников: <b id="entries">—</b> · Розыгрыш не связан с Roblox. Бесплатная версия AutoRejoin остаётся бесплатной.</p>
   </section>
 
   <footer class="footer">
@@ -180,7 +182,6 @@
   document.getElementById('s-every').textContent = CONFIG.everyDays;
   if (CONFIG.creator) document.getElementById('creator').textContent = CONFIG.creator;
   else document.getElementById('creator-line').style.display = 'none';
-  document.getElementById('join').href = CONFIG.discord;
 
   const photo = document.getElementById('photo');
   photo.src = CONFIG.photo;
@@ -209,6 +210,75 @@
   }
   const timer = setInterval(tick, 1000);
   tick();
+
+  // --- участие: регистрация на сайте → вход через Discord → назад в розыгрыш → участие ---
+  const API = 'https://autorejoin-server.onrender.com';
+  const SITE = '/AutoRejoin/';
+  const btn = document.getElementById('join');
+  const statusEl = document.getElementById('status');
+  const countEl = document.getElementById('entries');
+  const ERRORS = {
+    state: 'Ссылка входа устарела. Нажми «Участвовать» ещё раз.',
+    token: 'Discord не ответил. Попробуй ещё раз.',
+    taken: 'Этот Discord уже привязан к другому аккаунту сайта.'
+  };
+  const session = () => { try { return JSON.parse(localStorage.getItem('ar-session') || 'null'); } catch { return null; } };
+  const setStatus = (text, good) => { statusEl.textContent = text; statusEl.style.color = good ? 'var(--gold2)' : 'var(--text2)'; };
+  const setButton = (text, onClick, disabled = false) => { btn.textContent = text; btn.disabled = disabled; btn.onclick = onClick; };
+  async function call(path, { method = 'GET', token, body } = {}) {
+    const r = await fetch(API + path, {
+      method,
+      headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: 'Bearer ' + token } : {}) },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'Ошибка'); e.status = r.status; throw e; }
+    return j;
+  }
+  async function loadCount() { try { countEl.textContent = (await call('/api/giveaway/count')).entries; } catch { countEl.textContent = '—'; } }
+  function showEntered() {
+    setButton('Ты участвуешь ✓', null, true);
+    setStatus('Ты в розыгрыше. Ключ придёт в Discord в личку, если выиграешь.', true);
+    loadCount();
+  }
+  function toRegister() { window.location.href = SITE + 'register?next=giveaway'; }
+  async function startDiscord(token) {
+    setStatus('Открываю Discord…');
+    const { url } = await call('/api/giveaway/discord/start', { method: 'POST', token });
+    window.location.href = url;
+  }
+  async function join() {
+    const s = session();
+    if (!s) return toRegister();
+    try {
+      const me = await call('/api/giveaway/me', { token: s.token });
+      if (me.entered) return showEntered();
+      if (!me.linked) return startDiscord(s.token);
+      setButton('Записываю…', null, true);
+      await call('/api/giveaway/enter', { method: 'POST', token: s.token });
+      return showEntered();
+    } catch (e) {
+      if (e.status === 401) { localStorage.removeItem('ar-session'); return toRegister(); }
+      setButton('Участвовать в розыгрыше', join);
+      setStatus(e.message);
+    }
+  }
+  const params = new URLSearchParams(location.search);
+  setButton('Участвовать в розыгрыше', join);
+  loadCount();
+  if (params.get('err')) setStatus(ERRORS[params.get('err')] || 'Что-то пошло не так. Попробуй ещё раз.');
+  (async () => {
+    const s = session();
+    if (params.get('entered') === '1') {
+      history.replaceState(null, '', location.pathname);
+      if (s) { try { if ((await call('/api/giveaway/me', { token: s.token })).entered) showEntered(); } catch { /* shown on the button */ } }
+      return;
+    }
+    if (params.get('go') === '1') {
+      history.replaceState(null, '', location.pathname);
+      if (s) join();
+    }
+  })();
 
   // --- снег и гирлянда (для reduced-motion — статично) ---
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
