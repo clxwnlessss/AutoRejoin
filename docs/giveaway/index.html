@@ -352,7 +352,6 @@
     gwInfo = info;
     gwNextMs = new Date(info.nextDrawAt).getTime();
     document.querySelector('h1').textContent = info.title;
-    document.getElementById('prize-count').textContent = info.prizeCount;
     document.getElementById('s-count').textContent = info.prizeCount;
     document.getElementById('prize-name').textContent = (info.prizeText || 'Premium') + ' — каждые ' + fmtPeriod(info.everyMinutes);
     document.getElementById('s-every').textContent = fmtPeriod(info.everyMinutes);
